@@ -43,7 +43,16 @@ diff --git a/rust/mull-cxx-bridge/BUILD.bazel b/rust/mull-cxx-bridge/BUILD.bazel
      srcs = ["build.rs"],
      data = ["src/lib.rs"],
      deps = [
-@@ -56,6 +57,7 @@ cc_library(
+@@ -49,6 +50,8 @@ cc_library(
+     hdrs = [":bridge_header_gen"],
+     visibility = ["//visibility:public"],
+     deps = [
++        # Has the functions that the bridge calls. Linkers that read archives once need it after the bridge.
++        ":mull-cxx-bridge",
+         ":system_libs",
+         "@crates//:cxx_cc",
+     ],
+@@ -56,6 +59,7 @@ cc_library(
  
  rust_static_library(
      name = "mull-cxx-bridge",

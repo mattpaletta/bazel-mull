@@ -44,9 +44,15 @@ jobs:
       - name: Test the default LLVM
         if: matrix.llvm == 'default'
         run: bazelisk test //example:foo_cli //example:foo_lib_test //example:foo_lib_mull
+      - name: Build LLVM ${{ matrix.llvm }}
+        if: matrix.llvm != 'default'
+        run: bazelisk build //example:foo_lib_mull_${{ matrix.llvm }}
+        env:
+          # Only this provider, so that the test fails if it does not work.
+          MULL_LLVM_PROVIDERS: ${{ matrix.provider }}
       - name: Test LLVM ${{ matrix.llvm }}
         if: matrix.llvm != 'default'
-        run: bazelisk test //example:foo_lib_mull_${{ matrix.llvm }}
+        run: bazelisk run //example:foo_lib_mull_${{ matrix.llvm }}
         env:
           # Only this provider, so that the test fails if it does not work.
           MULL_LLVM_PROVIDERS: ${{ matrix.provider }}
