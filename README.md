@@ -8,7 +8,7 @@ Mull makes small changes to your code, such as `<` to `<=`, and runs your test a
 
 ## Use it
 
-You need Bazel 9 and a C++ toolchain. On macOS, install Xcode. The root directory of your workspace must have a `BUILD.bazel` file, which can be empty.
+You need Bazel 9 and a C++ toolchain. On macOS, install Xcode. On Linux, we recommend that you install `lld`. Bazel uses it if it finds it, and the deprecated `gold` linker if not. The root directory of your workspace must have a `BUILD.bazel` file, which can be empty.
 
 1. Add the module to your `MODULE.bazel`. It is not in the Bazel Central Registry, so you also need the `git_override`. Set `commit` to the commit that you want to use.
 
@@ -127,7 +127,7 @@ If several modules register the same version, the `providers` of your root modul
 bazelisk test //...
 ```
 
-The nix shell of this repository (`nix develop`) has Bazelisk and Buildifier. You do not need it to run the tests.
+The nix shell of this repository (`nix develop`) has Bazelisk and Buildifier, and `lld` on Linux. You do not need it to run the tests.
 
 ## How it works
 
@@ -146,7 +146,7 @@ Mull normally runs as a Clang plugin. The Clang that Bazel compiles from source 
 
 - [extensions.bzl](mull/extensions.bzl) creates all the repositories. For each version that you register, it creates one repository for LLVM and one for the LLVM sources.
 - [llvm_repository.bzl](third_party/llvm/llvm_repository.bzl) selects the provider when Bazel first needs that LLVM. The choice is not in `MODULE.bazel.lock`, so the lockfile is the same on each machine.
-- The `nix` provider builds the `llvm-<version>` package of [flake.nix](flake.nix), so `flake.lock` sets the exact LLVM release.
+- The `nix` provider builds the `llvm-<version>` package of [flake.nix](flake.nix), so `flake.lock` sets the exact LLVM release. On Linux, the Mull tools also run with the glibc from nix, because the LLVM libraries need it. Your library and test use the glibc of your system.
 - The `source` provider uses the build files and patches of the [`llvm`](https://registry.bazel.build/modules/llvm) module. That module can build only one version for each workspace, so `extensions.bzl` calls its internal repository rule once for each version.
 - Mull 0.41.0 is an `http_archive`, although Mull has its own `MODULE.bazel`. Only the root module can patch or override a `bazel_dep`, so you would have to repeat that setup in your project.
 - Mull looks for LLVM in system directories. `extensions.bzl` replaces the repositories that Mull creates for this, so Mull needs no patch to find LLVM.
@@ -154,7 +154,7 @@ Mull normally runs as a Clang plugin. The Clang that Bazel compiles from source 
 
 ## Rough edges
 
-- We tested only macOS on Apple silicon, with Xcode 27.3 and Bazel 9.3.0. The scripts also have a Linux path, but it is not tested.
+- We tested macOS on Apple silicon with Xcode 27.3, and Ubuntu 24.04 on arm64 with GCC. Both used Bazel 9.3.0. On Linux, we tested only the `nix` provider.
 - `mull_test` does not test mutants in headers. This includes templates and inline functions. The build log lists each header that has mutants.
 - The mutation actions and tests do not use remote execution or the remote cache. Mull names each mutant after the absolute path of its source file.
 - The Clang of the selected LLVM must be able to parse your library, even if you compile it with a different compiler. Clang gets the `copts`, defines and include paths of the library, and `--cxxopt`. It does not get flags from the toolchain or from `BAZEL_CXXOPTS`. If the library needs a C++ standard, set it in `copts`.

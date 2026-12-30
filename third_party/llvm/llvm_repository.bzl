@@ -20,6 +20,7 @@ package(default_visibility = ["//visibility:public"])
 [cc_library(
     name = name,
     includes = ["include"],
+    linkopts = {linkopts},
     deps = [name + "_import"],
 ) for name in ["libllvm", "libclang"]]
 
@@ -94,11 +95,25 @@ def _shared_library(ctx, prefix, name):
     lib = prefix.get_child("lib")
     if not lib.exists:
         return None
+    files = [f.basename for f in lib.readdir()]
     for start in ["%s.%s" % (name, extension), "%s-%s.%s" % (name, ctx.attr.version, extension)]:
-        for f in lib.readdir():
-            if f.basename.startswith(start):
-                return f.basename
+        # On Linux, programs look for the name with the version, e.g. libLLVM.so.22.1.
+        versioned = sorted([f for f in files if f.startswith(start + ".")])
+        if versioned:
+            return versioned[-1]
+        if start in files:
+            return start
     return None
+
+def _linkopts(prefix):
+    """Returns the options to run with the glibc of nix, which its libraries need."""
+    runtime = prefix.get_child("runtime")
+    if not runtime.exists:
+        return []
+    return [
+        "-Wl,--dynamic-linker=%s" % runtime.get_child("loader").realpath,
+        "-Wl,-rpath,%s" % runtime.get_child("lib").realpath,
+    ]
 
 def _use_prebuilt(ctx, prefix):
     """Uses the LLVM in a directory, returns what is wrong with it or None."""
@@ -120,7 +135,11 @@ def _use_prebuilt(ctx, prefix):
     for directory in ["bin", "include", "lib"]:
         ctx.symlink(prefix.get_child(directory), directory)
     ctx.symlink(resource_dir, "resource")
-    ctx.file("BUILD.bazel", _PREBUILT_BUILD.format(libllvm = libllvm, libclang = libclang))
+    ctx.file("BUILD.bazel", _PREBUILT_BUILD.format(
+        libclang = libclang,
+        libllvm = libllvm,
+        linkopts = _linkopts(prefix),
+    ))
     return None
 
 def _nix(ctx):

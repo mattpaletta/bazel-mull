@@ -32,10 +32,13 @@ jobs:
           - { provider: source, llvm: "19" }
           - { provider: source, llvm: "20" }
           - { provider: source, llvm: "23" }
+    # The nix shell has Bazelisk, and lld on Linux.
+    defaults:
+      run:
+        shell: nix develop --command bash -e {0}
     steps:
       - uses: actions/checkout@v7
       - uses: DeterminateSystems/determinate-nix-action@v3
-        if: matrix.provider == 'nix'
       - uses: bazel-contrib/setup-bazel@0.19.2
         with:
           bazelisk-cache: true
