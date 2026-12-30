@@ -26,12 +26,12 @@ jobs:
         provider: [nix, source]
         # The default is the first version in MODULE.bazel.
         llvm: [default, "19", "20", "21", "22", "23"]
-        # These have no Bazel build files, the default is 23.
         exclude:
+          # The default selects the provider by itself, so one job is enough.
           - { provider: source, llvm: default }
+          # These have no Bazel build files.
           - { provider: source, llvm: "19" }
           - { provider: source, llvm: "20" }
-          - { provider: source, llvm: "23" }
     # The nix shell has Bazelisk, and lld on Linux.
     defaults:
       run:

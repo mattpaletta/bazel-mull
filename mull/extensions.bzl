@@ -45,29 +45,60 @@ def _source_releases(mctx):
     """Returns {major: release}, the latest of each major that the llvm module can build."""
     latest = {}
     for release in json.decode(mctx.read(Label("@llvm//:llvm_versions.json"))):
+        if "-" in release:
+            continue  # A release candidate.
         number = [int(n) for n in release.split(".")]
         major = str(number[0])
         if major not in latest or number > latest[major]:
             latest[major] = number
     return {major: ".".join([str(n) for n in number]) for major, number in latest.items()}
 
+def _source_patches(mctx, release):
+    """Returns the patches that the extension of the llvm module applies to a release, in its order.
+
+    They are private to the extension, in lists such as
+
+        _LLVM_23_SOURCE_PATCHES = [
+            "//3rd_party/llvm-project/23.x/patches:name.patch",
+        ] + _DEFAULT_SOURCE_PATCHES
+    """
+    lists = {}
+    name = None
+    for line in mctx.read(Label("@llvm//extensions:llvm.bzl")).splitlines():
+        if line.startswith("_") and line.endswith("_SOURCE_PATCHES = ["):
+            name = line.split(" ")[0]
+            lists[name] = []
+        elif name and line.startswith("]"):
+            lists[name] += [word for word in line.split(" ") if word.startswith("_")]
+            name = None
+        elif name and line.strip().startswith("\"//"):
+            lists[name].append(line.strip().split("\"")[1])
+
+    major, minor, patch = [int(n) for n in release.split(".")]
+    patches = ["_LLVM_%d_SOURCE_PATCHES" % major]
+    for _ in range(len(lists)):  # Lists of lists, there is no recursion in Starlark.
+        flat = []
+        for item in patches:
+            if item.startswith("_") and item not in lists:
+                fail("The llvm module has no list %s, mull/extensions.bzl must follow its extension" % item)
+            flat += lists[item] if item.startswith("_") else [item]
+        patches = flat
+
+    # The extension has the same exception, these releases include the patch.
+    if major == 23 and (minor, patch) >= (1, 3):
+        patches = [p for p in patches if not p.endswith(":llvm-macho-arm64e-x1.patch")]
+    return [Label("@llvm" + p) for p in patches]
+
 def _source_repository(mctx, name, release):
-    # The extension of the llvm module builds a single version, so use the rule below it. The patches
-    # depend on their order, which only the source of the extension has.
+    # The extension of the llvm module builds a single version, so use the rule below it.
     source = json.decode(mctx.read(Label("@llvm//:llvm_versions.json")))[release]
-    lines = mctx.read(Label("@llvm//extensions:llvm.bzl")).splitlines()
-    patches = [
-        Label("@llvm" + line.strip(" \","))
-        for directory in [release.split(".")[0] + ".x", "x.x"]
-        for line in lines
-        if line.strip().startswith("\"//3rd_party/llvm-project/%s/patches:" % directory)
-    ]
-    if not patches:
-        fail("No patches of LLVM %s in the llvm module" % release)
     llvm_project_archive(
         name = name,
+        # Build files for the runtimes, e.g. libc. They need the repository to be named llvm-project, and
+        # the ones of LLVM are enough here.
+        overlay_files = {},
         patch_args = ["-p1"],
-        patches = patches,
+        patches = _source_patches(mctx, release),
         sha256 = source["sha256"],
         strip_prefix = source.get("strip_prefix", "llvm-project-%s.src" % release),
         targets = ["AArch64", "X86"],
@@ -95,19 +126,6 @@ def _mull_impl(mctx):
             integrity = "sha256-Q55R01pg/rlks1RY5VKsfRAD0MHvGMSAPlcwKLoUjtE=",
             strip_prefix = "libirm-e45f8332108f4e2f9ed33bc42a32e5cd0cffa789",
             urls = ["https://github.com/mull-project/libirm/archive/e45f8332108f4e2f9ed33bc42a32e5cd0cffa789.zip"],
-        )
-
-    # The compression libraries of LLVM, by the names its build files use.
-    for name, actual, aliases in [
-        ("llvm_zlib", "@zlib", ["zlib", "zlib-ng"]),
-        ("llvm_zstd", "@zstd", ["zstd"]),
-    ]:
-        generated_repository(
-            name = name,
-            files = {"BUILD.bazel": "\n".join([
-                'alias(name = "%s", actual = "%s", visibility = ["//visibility:public"])' % (alias, actual)
-                for alias in aliases
-            ])},
         )
 
     # Mull looks for LLVM in system directories by itself, and lists what it found in this repository.

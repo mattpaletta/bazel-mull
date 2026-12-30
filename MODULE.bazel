@@ -4,14 +4,20 @@ module(
 )
 
 bazel_dep(name = "bazel_skylib", version = "1.9.2")
-bazel_dep(name = "llvm", version = "0.8.16")
+bazel_dep(name = "llvm", version = "0.8.28")
 bazel_dep(name = "platforms", version = "1.1.0")
-bazel_dep(name = "rules_cc", version = "0.2.26")
+bazel_dep(name = "rules_cc", version = "0.2.29")
 bazel_dep(name = "rules_rust", version = "0.74.0")
 bazel_dep(name = "rules_shell", version = "0.8.0")
 bazel_dep(name = "sqlite3", version = "3.53.4")
 bazel_dep(name = "zlib", version = "1.3.2.bcr.2")
-bazel_dep(name = "zstd", version = "1.5.7.bcr.3")
+
+# The dependencies of the LLVM sources, by the names that the llvm module gives them.
+bazel_dep(name = "libxml2", version = "2.15.3", repo_name = "llvm_libxml2")
+bazel_dep(name = "mimalloc", version = "3.5.3")
+bazel_dep(name = "rules_python", version = "1.8.0")
+bazel_dep(name = "zlib-ng", version = "2.3.3.bcr.2", repo_name = "llvm_zlib")
+bazel_dep(name = "zstd", version = "1.5.7.bcr.3", repo_name = "llvm_zstd")
 
 bazel_dep(name = "googletest", version = "1.18.0.bcr.1", dev_dependency = True)
 
