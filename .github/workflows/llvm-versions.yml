@@ -39,6 +39,22 @@ jobs:
           bazelisk-cache: true
           repository-cache: true
           disk-cache: ${{ matrix.provider }}-${{ matrix.llvm }}
+      # Without the secret, the build runs on this machine only.
+      - name: Set up BuildBuddy
+        run: |
+          if [ -z "$BUILDBUDDY_API_KEY" ]; then
+            echo "::notice::No BUILDBUDDY_API_KEY secret, BuildBuddy is off."
+            exit 0
+          fi
+          {
+            echo "common --config=$BUILDBUDDY_CONFIG"
+            echo "common --remote_header=x-buildbuddy-api-key=$BUILDBUDDY_API_KEY"
+            echo "common --bes_header=x-buildbuddy-api-key=$BUILDBUDDY_API_KEY"
+          } >> ~/.bazelrc
+        env:
+          BUILDBUDDY_API_KEY: ${{ secrets.BUILDBUDDY_API_KEY }}
+          # The remote executors are Linux, and have no nix store.
+          BUILDBUDDY_CONFIG: ${{ matrix.provider == 'source' && runner.os == 'Linux' && 'buildbuddy-remote' || 'buildbuddy' }}
       - name: Test the default LLVM
         if: matrix.llvm == 'default'
         run: bazelisk test //example:foo_cli //example:foo_lib_test //example:foo_lib_mull

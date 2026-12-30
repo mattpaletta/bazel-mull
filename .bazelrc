@@ -2,3 +2,23 @@ common --test_output=errors
 
 # Hides warnings of external headers, e.g. LLVM.
 common --features=external_include_paths
+
+# BuildBuddy: build results and remote cache. CI turns these configs on and adds the API key.
+common:buildbuddy --bes_results_url=https://app.buildbuddy.io/invocation/
+common:buildbuddy --bes_backend=grpcs://remote.buildbuddy.io
+common:buildbuddy --remote_cache=grpcs://remote.buildbuddy.io
+common:buildbuddy --remote_cache_compression
+common:buildbuddy --remote_timeout=10m
+common:buildbuddy --build_metadata=ROLE=CI
+
+# BuildBuddy: remote execution too, from Ubuntu 24.04 on x86_64 and with the source provider. The
+# executors have no nix store, and use the image below to have the same compiler and glibc as the host.
+common:buildbuddy-remote --config=buildbuddy
+common:buildbuddy-remote --remote_executor=grpcs://remote.buildbuddy.io
+common:buildbuddy-remote --remote_default_exec_properties=OSFamily=linux
+common:buildbuddy-remote --remote_default_exec_properties=Arch=amd64
+common:buildbuddy-remote --remote_default_exec_properties=container-image=docker://gcr.io/flame-public/rbe-ubuntu24-04:2026-10-26.1
+common:buildbuddy-remote --jobs=50
+# These link with the lld of the host, which is not in the image.
+common:buildbuddy-remote --strategy=CppLink=sandboxed,local
+common:buildbuddy-remote --strategy=Rustc=sandboxed,local
