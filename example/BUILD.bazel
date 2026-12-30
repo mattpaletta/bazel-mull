@@ -1,0 +1,45 @@
+load("@rules_cc//cc:defs.bzl", "cc_binary", "cc_library", "cc_test")
+load("//mull:defs.bzl", "mull_test")
+load(":version.bzl", "mull_tests_with_versions")
+
+cc_library(
+    name = "foo_lib",
+    srcs = ["foo_lib.cpp"],
+    hdrs = ["foo_lib.h"],
+)
+
+cc_binary(
+    name = "foo_cli",
+    srcs = ["foo_cli.cpp"],
+    deps = [":foo_lib"],
+)
+
+cc_test(
+    name = "foo_lib_test",
+    size = "small",
+    srcs = ["foo_lib_test.cpp"],
+    deps = [
+        ":foo_lib",
+        "@googletest//:gtest_main",
+    ],
+)
+
+# Test with the default llvm version
+mull_test(
+    name = "foo_lib_mull",
+    size = "small",
+    srcs = ["foo_lib_test.cpp"],
+    library = ":foo_lib",
+    deps = ["@googletest//:gtest_main"],
+)
+
+mull_tests_with_versions(
+    name = "foo_lib_mull",
+    versions = [
+        "19",
+        "20",
+        "21",
+        "22",
+        "23",
+    ],
+)

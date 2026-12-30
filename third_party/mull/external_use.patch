@@ -1,0 +1,108 @@
+diff --git a/infrastructure/BUILD.bazel b/infrastructure/BUILD.bazel
+new file mode 100644
+--- /dev/null
++++ b/infrastructure/BUILD.bazel
+@@ -0,0 +1 @@
++exports_files(["version.env"])
+diff --git a/infrastructure/version.env b/infrastructure/version.env
+--- a/infrastructure/version.env
++++ b/infrastructure/version.env
+@@ -1 +1 @@
+-MULL_VERSION={STABLE_MULL_VERSION}
++MULL_VERSION=0.41.0
+diff --git a/rust/mull-cache/BUILD.bazel b/rust/mull-cache/BUILD.bazel
+--- a/rust/mull-cache/BUILD.bazel
++++ b/rust/mull-cache/BUILD.bazel
+@@ -2,6 +2,7 @@ load("@rules_rust//rust:defs.bzl", "rust_library", "rust_test")
+ 
+ rust_library(
+     name = "mull-cache",
++    edition = "2024",
+     srcs = glob(["src/**/*.rs"]),
+     visibility = ["//visibility:public"],
+     deps = [
+diff --git a/rust/mull-core/BUILD.bazel b/rust/mull-core/BUILD.bazel
+--- a/rust/mull-core/BUILD.bazel
++++ b/rust/mull-core/BUILD.bazel
+@@ -2,6 +2,7 @@ load("@rules_rust//rust:defs.bzl", "rust_library")
+ 
+ rust_library(
+     name = "mull-core",
++    edition = "2024",
+     srcs = [
+         "src/config.rs",
+         "src/diagnostics.rs",
+diff --git a/rust/mull-cxx-bridge/BUILD.bazel b/rust/mull-cxx-bridge/BUILD.bazel
+--- a/rust/mull-cxx-bridge/BUILD.bazel
++++ b/rust/mull-cxx-bridge/BUILD.bazel
+@@ -15,6 +15,7 @@ cc_library(
+ 
+ cargo_build_script(
+     name = "build_script",
++    edition = "2024",
+     srcs = ["build.rs"],
+     data = ["src/lib.rs"],
+     deps = [
+@@ -56,6 +57,7 @@ cc_library(
+ 
+ rust_static_library(
+     name = "mull-cxx-bridge",
++    edition = "2024",
+     srcs = ["src/lib.rs"],
+     rustc_env_files = ["//infrastructure:version.env"],
+     stamp = -1,
+diff --git a/rust/mull-filters/BUILD.bazel b/rust/mull-filters/BUILD.bazel
+--- a/rust/mull-filters/BUILD.bazel
++++ b/rust/mull-filters/BUILD.bazel
+@@ -2,6 +2,7 @@ load("@rules_rust//rust:defs.bzl", "rust_library", "rust_test")
+ 
+ rust_library(
+     name = "mull-filters",
++    edition = "2024",
+     srcs = glob(["src/**/*.rs"]),
+     visibility = ["//visibility:public"],
+     deps = [
+diff --git a/rust/mull-reporters/BUILD.bazel b/rust/mull-reporters/BUILD.bazel
+--- a/rust/mull-reporters/BUILD.bazel
++++ b/rust/mull-reporters/BUILD.bazel
+@@ -2,6 +2,7 @@ load("@rules_rust//rust:defs.bzl", "rust_library", "rust_test")
+ 
+ rust_library(
+     name = "mull-reporters",
++    edition = "2024",
+     srcs = glob(["src/**/*.rs"]),
+     visibility = ["//visibility:public"],
+     deps = [
+diff --git a/rust/mull-state/BUILD.bazel b/rust/mull-state/BUILD.bazel
+--- a/rust/mull-state/BUILD.bazel
++++ b/rust/mull-state/BUILD.bazel
+@@ -2,6 +2,7 @@ load("@rules_rust//rust:defs.bzl", "rust_library", "rust_test")
+ 
+ rust_library(
+     name = "mull-state",
++    edition = "2024",
+     srcs = glob(["src/**/*.rs"]),
+     visibility = ["//visibility:public"],
+     deps = [
+diff --git a/rust/mull-tasks/BUILD.bazel b/rust/mull-tasks/BUILD.bazel
+--- a/rust/mull-tasks/BUILD.bazel
++++ b/rust/mull-tasks/BUILD.bazel
+@@ -2,6 +2,7 @@ load("@rules_rust//rust:defs.bzl", "rust_library")
+ 
+ rust_library(
+     name = "mull-tasks",
++    edition = "2024",
+     srcs = glob(["src/**/*.rs"]),
+     visibility = ["//visibility:public"],
+     deps = [
+diff --git a/rust/mull-tools/BUILD.bazel b/rust/mull-tools/BUILD.bazel
+--- a/rust/mull-tools/BUILD.bazel
++++ b/rust/mull-tools/BUILD.bazel
+@@ -23,6 +23,7 @@ rust_binary(
+ 
+ rust_binary(
+     name = "mull-runner",
++    edition = "2024",
+     srcs = [
+         "dynamic_libraries.rs",
+         "init_cli.rs",

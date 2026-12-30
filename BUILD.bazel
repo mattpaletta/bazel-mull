@@ -1,0 +1,4 @@
+exports_files([
+    "flake.lock",
+    "flake.nix",
+])

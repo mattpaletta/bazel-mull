@@ -1,0 +1,4 @@
+common --test_output=errors
+
+# Hides warnings of external headers, e.g. LLVM.
+common --features=external_include_paths
